@@ -1,0 +1,42 @@
+import { z } from "zod";
+
+const optional = z
+  .string()
+  .optional()
+  .transform((value) => (value ? value : undefined));
+
+const schema = z
+  .object({
+    NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
+    PORT: z.coerce.number().int().positive().default(3000),
+    HOST: z.string().default("127.0.0.1"),
+    APP_ORIGIN: z.url(),
+    DATABASE_URL: z.string().min(1),
+    LOGIN_EMAIL: z.email().transform((value) => value.toLowerCase()),
+    LOGIN_PASSWORD_HASH: z.string().startsWith("$argon2id$"),
+    TOTP_SECRET: optional,
+    DATA_KEY: z.string().regex(/^[0-9a-f]{64}$/i, "DATA_KEY must be 64 hex characters"),
+    TRUST_PROXY: z.coerce.number().int().min(0).default(0),
+    UI_DIST: optional,
+    SMTP_HOST: optional,
+    SMTP_PORT: z.coerce.number().int().positive().default(465),
+    SMTP_USER: optional,
+    SMTP_PASSWORD: optional,
+    IMAP_HOST: optional,
+    IMAP_PORT: z.coerce.number().int().positive().default(993),
+    IMAP_USER: optional,
+    IMAP_PASSWORD: optional,
+  })
+  .superRefine((env, context) => {
+    if (env.NODE_ENV !== "production") return;
+    if (!env.TOTP_SECRET) {
+      context.addIssue({ code: "custom", path: ["TOTP_SECRET"], message: "required in production" });
+    }
+    if (!env.APP_ORIGIN.startsWith("https://")) {
+      context.addIssue({ code: "custom", path: ["APP_ORIGIN"], message: "must use https in production" });
+    }
+  });
+
+export type Config = z.infer<typeof schema>;
+
+export const loadConfig = (env: NodeJS.ProcessEnv = process.env): Config => schema.parse(env);
