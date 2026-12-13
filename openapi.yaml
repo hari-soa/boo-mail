@@ -1,0 +1,308 @@
+openapi: 3.0.3
+info:
+  title: BooMail API
+  version: 1.0.0
+  description: Private single-user mailbox API.
+servers:
+  - url: /api
+security:
+  - session: []
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      security: []
+      responses:
+        "200":
+          description: Service is up
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [status]
+                properties:
+                  status: { type: string }
+  /auth/session:
+    get:
+      operationId: getSession
+      security: []
+      responses:
+        "200":
+          description: Current session state
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Session" }
+  /auth/login:
+    post:
+      operationId: login
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email, password]
+              properties:
+                email: { type: string, maxLength: 254 }
+                password: { type: string, minLength: 1, maxLength: 200 }
+                code: { type: string, pattern: "^[0-9]{6}$" }
+      responses:
+        "200":
+          description: Logged in
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Session" }
+        "401": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+  /auth/logout:
+    post:
+      operationId: logout
+      responses:
+        "204": { description: Logged out }
+  /messages:
+    get:
+      operationId: listMessages
+      parameters:
+        - { in: query, name: folder, schema: { $ref: "#/components/schemas/View" } }
+        - { in: query, name: label, schema: { type: string, format: uuid } }
+        - { in: query, name: q, schema: { type: string, maxLength: 100 } }
+        - { in: query, name: page, schema: { type: integer, minimum: 1, default: 1 } }
+      responses:
+        "200":
+          description: Page of messages
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items, total, page, pageSize]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/Message" }
+                  total: { type: integer }
+                  page: { type: integer }
+                  pageSize: { type: integer }
+    post:
+      operationId: createMessage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Compose" }
+      responses:
+        "201":
+          description: Message sent or draft saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+        "502": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /messages/counts:
+    get:
+      operationId: getCounts
+      responses:
+        "200":
+          description: Unread and draft counters
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [inbox, drafts, spam]
+                properties:
+                  inbox: { type: integer }
+                  drafts: { type: integer }
+                  spam: { type: integer }
+  /messages/{id}:
+    parameters:
+      - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getMessage
+      responses:
+        "200":
+          description: Message
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+        "404": { $ref: "#/components/responses/Error" }
+    put:
+      operationId: updateDraft
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Compose" }
+      responses:
+        "200":
+          description: Draft updated or sent
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+        "404": { $ref: "#/components/responses/Error" }
+        "502": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+    patch:
+      operationId: patchMessage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              properties:
+                isRead: { type: boolean }
+                isStarred: { type: boolean }
+                folder: { type: string, enum: [inbox, archive, spam, trash] }
+                labelIds:
+                  type: array
+                  maxItems: 20
+                  uniqueItems: true
+                  items: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Updated message
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+        "404": { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: deleteMessage
+      responses:
+        "204": { description: Moved to trash, or deleted if already there }
+        "404": { $ref: "#/components/responses/Error" }
+  /labels:
+    get:
+      operationId: listLabels
+      responses:
+        "200":
+          description: Labels
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Label" }
+    post:
+      operationId: createLabel
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LabelInput" }
+      responses:
+        "201":
+          description: Label created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Label" }
+        "409": { $ref: "#/components/responses/Error" }
+  /labels/{id}:
+    parameters:
+      - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+    delete:
+      operationId: deleteLabel
+      responses:
+        "204": { description: Label deleted }
+        "404": { $ref: "#/components/responses/Error" }
+  /sync:
+    post:
+      operationId: syncMail
+      responses:
+        "200":
+          description: Result of the IMAP synchronisation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [configured, imported]
+                properties:
+                  configured: { type: boolean }
+                  imported: { type: integer }
+        "502": { $ref: "#/components/responses/Error" }
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: boomail_session
+  responses:
+    Error:
+      description: Error
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+  schemas:
+    Error:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error: { type: string }
+    Session:
+      type: object
+      additionalProperties: false
+      required: [authenticated, totpRequired]
+      properties:
+        authenticated: { type: boolean }
+        totpRequired: { type: boolean }
+        email: { type: string }
+        csrfToken: { type: string }
+    View:
+      type: string
+      enum: [inbox, starred, sent, drafts, archive, spam, trash, all]
+    Color:
+      type: string
+      enum: [midnight, army, burgundy, plum, teal, rust, ochre, slate]
+    LabelInput:
+      type: object
+      additionalProperties: false
+      required: [name, color]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 30 }
+        color: { $ref: "#/components/schemas/Color" }
+    Label:
+      type: object
+      additionalProperties: false
+      required: [id, name, color]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        color: { $ref: "#/components/schemas/Color" }
+    Compose:
+      type: object
+      additionalProperties: false
+      required: [to, subject, body, draft]
+      properties:
+        to:
+          type: array
+          maxItems: 20
+          items: { type: string, maxLength: 254 }
+        cc:
+          type: array
+          maxItems: 20
+          items: { type: string, maxLength: 254 }
+        subject: { type: string, maxLength: 300 }
+        body: { type: string, maxLength: 100000 }
+        draft: { type: boolean }
+    Message:
+      type: object
+      additionalProperties: false
+      required: [id, folder, from, to, cc, subject, body, isRead, isStarred, labelIds, date]
+      properties:
+        id: { type: string, format: uuid }
+        folder: { type: string, enum: [inbox, sent, drafts, archive, spam, trash] }
+        from: { type: string }
+        to: { type: array, items: { type: string } }
+        cc: { type: array, items: { type: string } }
+        subject: { type: string }
+        body: { type: string }
+        isRead: { type: boolean }
+        isStarred: { type: boolean }
+        labelIds: { type: array, items: { type: string, format: uuid } }
+        date: { type: string, format: date-time }
