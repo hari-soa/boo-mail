@@ -1,3 +1,73 @@
 # BooMail API
 
-Private, single-user mailbox backend built with Express, TypeScript and PostgreSQL.
+Private, single-user mailbox backend built with Express, TypeScript and PostgreSQL. The web client lives in [boo-mail-ui](https://github.com/hari-soa/boo-mail-ui).
+
+## Requirements
+
+- Node.js 22 or newer
+- PostgreSQL 16
+
+## Getting started
+
+```sh
+npm ci
+cp .env.example .env
+npm run setup
+npm run migrate
+npm run dev
+```
+
+`npm run setup` asks for your login email and password, then prints `LOGIN_PASSWORD_HASH`, `TOTP_SECRET` and `DATA_KEY`. Copy them into `.env`, replacing the empty entries, and add the `otpauth://` link to an authenticator app.
+
+Keep a copy of `DATA_KEY` somewhere safe and separate from the database. Without it, stored mail cannot be recovered.
+
+## Real email
+
+BooMail is a mail client with its own encrypted storage, not a mail server. To exchange mail with other people you need a mailbox at a mail provider (ideally on your own domain) whose address matches `LOGIN_EMAIL`.
+
+| Variable | Purpose |
+| --- | --- |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` | Sending. Port 465 uses TLS, other ports require STARTTLS. |
+| `IMAP_HOST`, `IMAP_PORT`, `IMAP_USER`, `IMAP_PASSWORD` | Receiving. The inbox is checked every minute. |
+
+Without SMTP, only notes addressed to yourself are delivered.
+
+## Tests
+
+The tests erase the `public` schema of the database given by `TEST_DATABASE_URL` (default `postgres://boo:boo@localhost:5432/boomail_test`). Never point it at real data.
+
+```sh
+npm test
+```
+
+## API
+
+[openapi.yaml](openapi.yaml) is the contract. Incoming requests are validated against it.
+
+## Production
+
+1. Build the client in `boo-mail-ui` with `npm run build`.
+2. Set `NODE_ENV=production`, `APP_ORIGIN=https://your.domain`, `UI_DIST=/path/to/boo-mail-ui/dist` and `TRUST_PROXY=1`.
+3. Run `npm run build && npm start` behind an HTTPS reverse proxy.
+
+Set `TRUST_PROXY` to the exact number of proxies in front of the app, otherwise login limits apply to the wrong address.
+
+## Security
+
+- One account, defined by the environment. There is no sign-up and no password reset.
+- Argon2id password hashing and TOTP codes that cannot be replayed (required in production).
+- Server-side sessions, 30 minutes idle and 12 hours maximum, in `HttpOnly`, `SameSite=Strict` cookies.
+- CSRF tokens, origin checks, strict Content Security Policy and no framing.
+- 5 failed logins per address and 30 in total every 15 minutes.
+- Sender, recipients, subject and body are encrypted with AES-256-GCM. Dates, folders, flags and label names are not.
+- Incoming HTML is converted to plain text.
+
+No software is impossible to break. Keep the server and dependencies updated, never commit `.env`, use full-disk encryption and back up the database.
+
+Anyone who controls the running server can read the key and therefore the mail. The mail provider also keeps its own copy of messages.
+
+## Limitations
+
+- Attachments are not stored or sent. They stay on the mail server.
+- The IMAP folder is only read: deleting in BooMail does not delete on the provider.
+- Search decrypts messages in memory, which suits a personal mailbox.
