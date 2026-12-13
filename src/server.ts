@@ -1,11 +1,22 @@
 import { createApp } from "./app.js";
 import { loadConfig } from "./config.js";
 import { createPool, migrate } from "./db/pool.js";
+import type { Sync } from "./mail/sync.js";
 
 const config = loadConfig();
 const db = createPool(config.DATABASE_URL);
 await migrate(db);
 
-createApp(config, db).listen(config.PORT, config.HOST, () => {
+const app = createApp(config, db);
+const sync = app.locals.sync as Sync;
+
+const poll = () => sync.run().catch((error: Error) => console.error("Sync failed:", error.message));
+
+if (sync.configured) {
+  void poll();
+  setInterval(poll, 60_000);
+}
+
+app.listen(config.PORT, config.HOST, () => {
   console.log(`BooMail API listening on ${config.HOST}:${config.PORT}`);
 });

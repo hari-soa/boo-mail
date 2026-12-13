@@ -8,7 +8,15 @@ import helmet from "helmet";
 import type { Config } from "./config.js";
 import type { Db } from "./db/pool.js";
 import { HttpError } from "./errors.js";
+import { imapSource, type MailSource } from "./mail/imap.js";
+import { smtpSender, type Sender } from "./mail/smtp.js";
+import { createMessageStore } from "./mail/store.js";
+import { createSync } from "./mail/sync.js";
 import { authRoutes } from "./routes/auth.js";
+import { labelRoutes } from "./routes/labels.js";
+import { messageRoutes } from "./routes/messages.js";
+import { syncRoutes } from "./routes/sync.js";
+import { createCipher } from "./security/crypto.js";
 import { checkOrigin, requireSession } from "./security/middleware.js";
 
 const apiSpec = fileURLToPath(new URL("../openapi.yaml", import.meta.url));
@@ -21,8 +29,21 @@ const handleError: ErrorRequestHandler = (error, _request, response, _next) => {
   response.status(status).json({ error: message });
 };
 
-export const createApp = (config: Config, db: Db): Express => {
+export interface Services {
+  sender?: Sender;
+  source?: MailSource;
+}
+
+export const createServices = (config: Config): Services => ({
+  sender: smtpSender(config),
+  source: imapSource(config),
+});
+
+export const createApp = (config: Config, db: Db, services: Services = createServices(config)): Express => {
   const app = express();
+  const store = createMessageStore(db, createCipher(config.DATA_KEY));
+  const sync = createSync(db, store, services.source);
+  app.locals.sync = sync;
   const production = config.NODE_ENV === "production";
 
   app.disable("x-powered-by");
@@ -75,6 +96,9 @@ export const createApp = (config: Config, db: Db): Express => {
     response.json({ status: "ok" });
   });
   app.use("/api/auth", authRoutes(db, config));
+  app.use("/api/messages", messageRoutes(store, config.LOGIN_EMAIL, services.sender));
+  app.use("/api/labels", labelRoutes(db));
+  app.use("/api/sync", syncRoutes(sync));
 
   if (config.UI_DIST) {
     const root = path.resolve(config.UI_DIST);

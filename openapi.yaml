@@ -13,6 +13,7 @@ paths:
       operationId: getHealth
       security: []
       responses:
+        default: { $ref: "#/components/responses/Error" }
         "200":
           description: Service is up
           content:
@@ -28,6 +29,7 @@ paths:
       operationId: getSession
       security: []
       responses:
+        default: { $ref: "#/components/responses/Error" }
         "200":
           description: Current session state
           content:
@@ -50,6 +52,7 @@ paths:
                 password: { type: string, minLength: 1, maxLength: 200 }
                 code: { type: string, pattern: "^[0-9]{6}$" }
       responses:
+        default: { $ref: "#/components/responses/Error" }
         "200":
           description: Logged in
           content:
@@ -61,6 +64,7 @@ paths:
     post:
       operationId: logout
       responses:
+        default: { $ref: "#/components/responses/Error" }
         "204": { description: Logged out }
   /messages:
     get:
@@ -71,6 +75,7 @@ paths:
         - { in: query, name: q, schema: { type: string, maxLength: 100 } }
         - { in: query, name: page, schema: { type: integer, minimum: 1, default: 1 } }
       responses:
+        default: { $ref: "#/components/responses/Error" }
         "200":
           description: Page of messages
           content:
@@ -94,6 +99,7 @@ paths:
           application/json:
             schema: { $ref: "#/components/schemas/Compose" }
       responses:
+        default: { $ref: "#/components/responses/Error" }
         "201":
           description: Message sent or draft saved
           content:
@@ -105,6 +111,7 @@ paths:
     get:
       operationId: getCounts
       responses:
+        default: { $ref: "#/components/responses/Error" }
         "200":
           description: Unread and draft counters
           content:
@@ -123,6 +130,7 @@ paths:
     get:
       operationId: getMessage
       responses:
+        default: { $ref: "#/components/responses/Error" }
         "200":
           description: Message
           content:
@@ -137,6 +145,7 @@ paths:
           application/json:
             schema: { $ref: "#/components/schemas/Compose" }
       responses:
+        default: { $ref: "#/components/responses/Error" }
         "200":
           description: Draft updated or sent
           content:
@@ -165,6 +174,7 @@ paths:
                   uniqueItems: true
                   items: { type: string, format: uuid }
       responses:
+        default: { $ref: "#/components/responses/Error" }
         "200":
           description: Updated message
           content:
@@ -174,12 +184,14 @@ paths:
     delete:
       operationId: deleteMessage
       responses:
+        default: { $ref: "#/components/responses/Error" }
         "204": { description: "Moved to trash, or deleted if already there" }
         "404": { $ref: "#/components/responses/Error" }
   /labels:
     get:
       operationId: listLabels
       responses:
+        default: { $ref: "#/components/responses/Error" }
         "200":
           description: Labels
           content:
@@ -195,6 +207,7 @@ paths:
           application/json:
             schema: { $ref: "#/components/schemas/LabelInput" }
       responses:
+        default: { $ref: "#/components/responses/Error" }
         "201":
           description: Label created
           content:
@@ -207,12 +220,14 @@ paths:
     delete:
       operationId: deleteLabel
       responses:
+        default: { $ref: "#/components/responses/Error" }
         "204": { description: Label deleted }
         "404": { $ref: "#/components/responses/Error" }
   /sync:
     post:
       operationId: syncMail
       responses:
+        default: { $ref: "#/components/responses/Error" }
         "200":
           description: Result of the IMAP synchronisation
           content:
