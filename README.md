@@ -17,6 +17,16 @@ npm run migrate
 npm run dev
 ```
 
+Create the PostgreSQL database, then describe it in `.env`:
+
+| Variable | Purpose | Default |
+| --- | --- | --- |
+| `DB_HOST` | Server address | `localhost` |
+| `DB_PORT` | Server port | `5432` |
+| `DB_NAME` | Database name | required |
+| `DB_USER` | Database user | required |
+| `DB_PASSWORD` | Database password, written as is, without URL encoding | required |
+
 `npm run setup` asks for your login email and password, then prints `LOGIN_PASSWORD_HASH`, `TOTP_SECRET` and `DATA_KEY`. Copy them into `.env`, replacing the empty entries, and add the `otpauth://` link to an authenticator app.
 
 Keep a copy of `DATA_KEY` somewhere safe and separate from the database. Without it, stored mail cannot be recovered.
@@ -47,7 +57,7 @@ An existing inbox is imported oldest first, 200 messages per folder and per minu
 
 ## Tests
 
-The tests erase the `public` schema of the database given by `TEST_DATABASE_URL` (default `postgres://boo:boo@localhost:5432/boomail_test`). Never point it at real data.
+The tests erase the `public` schema of the database given by `TEST_DB_HOST`, `TEST_DB_PORT`, `TEST_DB_NAME`, `TEST_DB_USER` and `TEST_DB_PASSWORD` (defaults: `localhost`, `5432`, `boomail_test`, `boo`, `boo`). Never point them at real data.
 
 ```sh
 npm test

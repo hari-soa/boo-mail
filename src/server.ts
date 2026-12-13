@@ -4,7 +4,7 @@ import { createPool, migrate } from "./db/pool.js";
 import type { Sync } from "./mail/sync.js";
 
 const config = loadConfig();
-const db = createPool(config.DATABASE_URL);
+const db = createPool(config);
 await migrate(db);
 
 const app = createApp(config, db);
