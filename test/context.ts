@@ -3,19 +3,26 @@ import request from "supertest";
 import { createApp, type Services } from "../src/app.js";
 import { loadConfig, type Config } from "../src/config.js";
 import { createPool, migrate, type Db } from "../src/db/pool.js";
+import { loadDatabaseSettings } from "../src/db/settings.js";
 import { hashPassword } from "../src/security/password.js";
 
 export const origin = "http://localhost:5173";
 export const email = "owner@boomail.test";
 export const password = "a-very-long-test-password";
 
-const databaseUrl = process.env.TEST_DATABASE_URL ?? "postgres://boo:boo@localhost:5432/boomail_test";
+const testDatabase = {
+  DB_HOST: process.env.TEST_DB_HOST ?? "localhost",
+  DB_PORT: process.env.TEST_DB_PORT ?? "5432",
+  DB_NAME: process.env.TEST_DB_NAME ?? "boomail_test",
+  DB_USER: process.env.TEST_DB_USER ?? "boo",
+  DB_PASSWORD: process.env.TEST_DB_PASSWORD ?? "boo",
+};
 
 export const testConfig = async (overrides: NodeJS.ProcessEnv = {}): Promise<Config> =>
   loadConfig({
     NODE_ENV: "test",
     APP_ORIGIN: origin,
-    DATABASE_URL: databaseUrl,
+    ...testDatabase,
     LOGIN_EMAIL: email,
     LOGIN_PASSWORD_HASH: await hashPassword(password),
     DATA_KEY: "ab".repeat(32),
@@ -23,7 +30,7 @@ export const testConfig = async (overrides: NodeJS.ProcessEnv = {}): Promise<Con
   });
 
 export const freshDb = async (): Promise<Db> => {
-  const db = createPool(databaseUrl);
+  const db = createPool(loadDatabaseSettings(testDatabase));
   await db.query("DROP SCHEMA public CASCADE; CREATE SCHEMA public;");
   await migrate(db);
   return db;

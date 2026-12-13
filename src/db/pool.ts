@@ -1,9 +1,18 @@
 import { readdir, readFile } from "node:fs/promises";
 import pg from "pg";
+import type { DatabaseSettings } from "./settings.js";
 
 export type Db = pg.Pool;
 
-export const createPool = (connectionString: string): Db => new pg.Pool({ connectionString });
+export const createPool = (settings: DatabaseSettings): Db => {
+  return new pg.Pool({
+    host: settings.DB_HOST,
+    port: settings.DB_PORT,
+    database: settings.DB_NAME,
+    user: settings.DB_USER,
+    password: settings.DB_PASSWORD,
+  });
+};
 
 export const migrate = async (db: Db): Promise<void> => {
   const directory = new URL("../../migrations/", import.meta.url);

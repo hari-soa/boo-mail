@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { databaseFields } from "./db/settings.js";
 
 const optional = z
   .string()
@@ -11,7 +12,7 @@ const schema = z
     PORT: z.coerce.number().int().positive().default(3000),
     HOST: z.string().default("127.0.0.1"),
     APP_ORIGIN: z.url(),
-    DATABASE_URL: z.string().min(1),
+    ...databaseFields,
     LOGIN_EMAIL: z.email().transform((value) => value.toLowerCase()),
     LOGIN_PASSWORD_HASH: z.string().startsWith("$argon2id$"),
     TOTP_SECRET: optional,
