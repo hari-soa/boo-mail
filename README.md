@@ -28,9 +28,22 @@ BooMail is a mail client with its own encrypted storage, not a mail server. To e
 | Variable | Purpose |
 | --- | --- |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` | Sending. Port 465 uses TLS, other ports require STARTTLS. |
-| `IMAP_HOST`, `IMAP_PORT`, `IMAP_USER`, `IMAP_PASSWORD` | Receiving. The inbox is checked every minute. |
+| `IMAP_HOST`, `IMAP_PORT`, `IMAP_USER`, `IMAP_PASSWORD` | Receiving. The inbox and the junk folder are checked every minute. |
 
 Without SMTP, only notes addressed to yourself are delivered.
+
+Mail from any sender is received, as long as it reaches the inbox or junk folder of the connected mailbox.
+
+The connected mailbox must accept a password over IMAP:
+
+| Provider of the connected mailbox | Works |
+| --- | --- |
+| Gmail (personal) | Yes, with an app password (requires 2-Step Verification) |
+| Yahoo | Yes, with an app password |
+| Google Workspace | No, requires OAuth |
+| Outlook.com, Hotmail, Microsoft 365 | No, requires OAuth |
+
+An existing inbox is imported oldest first, 200 messages per folder and per minute.
 
 ## Tests
 

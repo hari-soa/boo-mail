@@ -80,7 +80,7 @@ describe("mailbox", () => {
       "",
       '<p>Hi there</p><script>alert(1)</script><img src="https://tracker.test/p.gif">',
     ].join("\r\n");
-    const source: MailSource = async (_cursor, handle) => handle(7, { uid: 1, source: Buffer.from(raw) });
+    const source: MailSource = async (_cursor, handle) => handle("inbox", 7, { uid: 1, source: Buffer.from(raw) });
     const { agent, headers } = await login(await appWith(db, {}, { source }));
     expect((await agent.post("/api/sync").set(headers).expect(200)).body).toEqual({ configured: true, imported: 1 });
     expect((await agent.post("/api/sync").set(headers).expect(200)).body.imported).toBe(0);
