@@ -174,7 +174,7 @@ paths:
     delete:
       operationId: deleteMessage
       responses:
-        "204": { description: Moved to trash, or deleted if already there }
+        "204": { description: "Moved to trash, or deleted if already there" }
         "404": { $ref: "#/components/responses/Error" }
   /labels:
     get:
