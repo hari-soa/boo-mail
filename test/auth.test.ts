@@ -49,6 +49,13 @@ describe("authentication", () => {
     await attempt(app, { email, password }).expect(429);
   });
 
+  it("does not let one address use up the global allowance", async () => {
+    const app = await appWith(db);
+    for (let i = 0; i < 40; i += 1) await attempt(app, { email, password: "wrong" });
+    const result = await db.query<{ total: number }>("SELECT count(*)::int AS total FROM login_attempts");
+    expect(result.rows[0]?.total).toBe(5);
+  });
+
   it("refuses foreign origins and missing CSRF tokens", async () => {
     const app = await appWith(db);
     await request(app).post("/api/auth/login").set("Origin", "https://evil.test").send({ email, password }).expect(403);
