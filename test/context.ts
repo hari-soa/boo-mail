@@ -1,6 +1,6 @@
 import type { Express } from "express";
 import request from "supertest";
-import { createApp } from "../src/app.js";
+import { createApp, type Services } from "../src/app.js";
 import { loadConfig, type Config } from "../src/config.js";
 import { createPool, migrate, type Db } from "../src/db/pool.js";
 import { hashPassword } from "../src/security/password.js";
@@ -36,5 +36,8 @@ export const login = async (app: Express) => {
   return { agent, headers };
 };
 
-export const appWith = async (db: Db, overrides: NodeJS.ProcessEnv = {}): Promise<Express> =>
-  createApp(await testConfig(overrides), db);
+export const appWith = async (
+  db: Db,
+  overrides: NodeJS.ProcessEnv = {},
+  services: Services = {},
+): Promise<Express> => createApp(await testConfig(overrides), db, services);
