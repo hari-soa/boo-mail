@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { createInterface } from "node:readline/promises";
 import { Writable } from "node:stream";
-import webpush from "web-push";
+import { generateVAPIDKeys } from "web-push";
 import { hashPassword } from "../src/security/password.js";
 import { generateSecret } from "../src/security/totp.js";
 
@@ -41,7 +41,7 @@ console.log(`LOGIN_PASSWORD_HASH='${hash}'`);
 console.log(`TOTP_SECRET=${secret}`);
 console.log(`DATA_KEY=${randomBytes(32).toString("hex")}`);
 console.log(`MAIL_RELAY_SECRET=${randomBytes(32).toString("hex")}`);
-const vapid = webpush.generateVAPIDKeys();
+const vapid = generateVAPIDKeys();
 console.log(`VAPID_PUBLIC_KEY=${vapid.publicKey}`);
 console.log(`VAPID_PRIVATE_KEY=${vapid.privateKey}`);
 process.stderr.write(
