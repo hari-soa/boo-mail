@@ -2,6 +2,7 @@ import request from "supertest";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { loadConfig } from "../src/config.js";
 import type { Db } from "../src/db/pool.js";
+import { hashPassword } from "../src/security/password.js";
 import { currentStep, encodeBase32, totpAt } from "../src/security/totp.js";
 import { appWith, email, freshDb, login, origin, password, testConfig } from "./context.js";
 
@@ -75,10 +76,32 @@ describe("authentication", () => {
   it("requires a one-time code that cannot be replayed", async () => {
     const secret = encodeBase32(Buffer.from("12345678901234567890"));
     const app = await appWith(db, { TOTP_SECRET: secret });
-    await attempt(app, { email, password }).expect(401);
+    const first = await attempt(app, { email, password }).expect(200);
+    expect(first.body).toEqual({ authenticated: false, totpRequired: true, codeRequired: true });
+    expect(first.headers["set-cookie"]).toBeUndefined();
     const code = totpAt(secret, currentStep());
     await attempt(app, { email, password, code }).expect(200);
     await attempt(app, { email, password, code }).expect(401);
+  });
+
+  it("asks for the code once per device, and again after a password change", async () => {
+    const secret = encodeBase32(Buffer.from("12345678901234567890"));
+    const app = await appWith(db, { TOTP_SECRET: secret });
+    const agent = request.agent(app);
+    const credentials = { email, password };
+    const send = (body: object) => agent.post("/api/auth/login").set("Origin", origin).send(body);
+
+    const response = await send({ ...credentials, code: totpAt(secret, currentStep()) }).expect(200);
+    const again = await send(credentials).expect(200);
+    expect(again.body.authenticated).toBe(true);
+
+    const cookies = response.headers["set-cookie"] as unknown as string[];
+    const device = cookies.find((value) => value.startsWith("boomail_device="))?.split(";")[0] as string;
+    const changed = await appWith(db, { TOTP_SECRET: secret, LOGIN_PASSWORD_HASH: await hashPassword(password) });
+    const afterChange = await attempt(changed, credentials).set("Cookie", device).expect(200);
+    expect(afterChange.body.codeRequired).toBe(true);
+    const forged = await attempt(app, credentials).set("Cookie", "boomail_device=abc.def").expect(200);
+    expect(forged.body.codeRequired).toBe(true);
   });
 
   it("matches the RFC 6238 reference vector", () => {

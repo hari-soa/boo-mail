@@ -128,6 +128,8 @@ Set `TRUST_PROXY` to the exact number of proxies in front of the app, otherwise 
 
 - One account, defined by the environment. There is no sign-up and no password reset.
 - Argon2id password hashing and TOTP codes that cannot be replayed (required in production).
+- The code is asked on the first sign-in of each browser or installed app, then remembered for up to 400 days after the last sign-in. Changing `LOGIN_PASSWORD_HASH` or `TOTP_SECRET` makes every device ask again.
+- To change the password, run `npm run setup` and copy only the new `LOGIN_PASSWORD_HASH`. Replacing `DATA_KEY` would make stored mail unreadable.
 - Server-side sessions, 30 minutes idle and 12 hours maximum, in `HttpOnly`, `SameSite=Strict` cookies.
 - CSRF tokens, origin checks, strict Content Security Policy and no framing.
 - 5 failed logins per address and 30 in total every 15 minutes.

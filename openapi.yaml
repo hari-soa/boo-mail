@@ -345,6 +345,7 @@ components:
       properties:
         authenticated: { type: boolean }
         totpRequired: { type: boolean }
+        codeRequired: { type: boolean }
         email: { type: string }
         csrfToken: { type: string }
     View:
