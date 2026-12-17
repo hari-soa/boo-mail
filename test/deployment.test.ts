@@ -41,6 +41,17 @@ describe("free hosting", () => {
     fetchSpy.mockRestore();
   });
 
+  it("explains why the relay refused a message", async () => {
+    const config = await testConfig({ MAIL_RELAY_URL: "https://ui.example/api/relay", MAIL_RELAY_SECRET: "s".repeat(32) });
+    const mail = { from: "a@b.co", to: ["c@d.co"], cc: [], subject: "s", body: "b" };
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    fetchSpy.mockResolvedValueOnce(new Response(null, { status: 401 }));
+    await expect(smtpSender(config)?.(mail)).rejects.toThrow(/MAIL_RELAY_SECRET/);
+    fetchSpy.mockResolvedValueOnce(new Response(JSON.stringify({ code: "EAUTH" }), { status: 502 }));
+    await expect(smtpSender(config)?.(mail)).rejects.toThrow(/app password/);
+    fetchSpy.mockRestore();
+  });
+
   it("refuses a short relay secret", async () => {
     await expect(testConfig({ MAIL_RELAY_URL: "https://ui.example/api/relay", MAIL_RELAY_SECRET: "short" })).rejects.toThrow();
   });

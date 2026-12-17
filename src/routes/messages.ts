@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import { HttpError } from "../errors.js";
-import type { Sender } from "../mail/smtp.js";
+import { SendError, type Sender } from "../mail/smtp.js";
 import { pageSize, type Changes, type Content, type Message, type MessageStore, type View } from "../mail/store.js";
 
 interface Compose {
@@ -37,7 +37,8 @@ export const messageRoutes = (store: MessageStore, owner: string, sender: Sender
         await sender(content);
       } catch (error) {
         console.error("SMTP error:", error instanceof Error ? error.message : error);
-        throw new HttpError(502, "The mail server refused the message");
+        const reason = error instanceof SendError ? `: ${error.message}` : "";
+        throw new HttpError(502, `The mail server refused the message${reason}`);
       }
     } else if (onlyOwner) {
       await store.insert(content, "inbox", { isRead: false });
