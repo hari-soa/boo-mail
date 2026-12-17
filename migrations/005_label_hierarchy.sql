@@ -1,0 +1,5 @@
+ALTER TABLE labels ADD COLUMN IF NOT EXISTS parent_id uuid REFERENCES labels (id) ON DELETE CASCADE;
+ALTER TABLE labels ADD COLUMN IF NOT EXISTS visible boolean NOT NULL DEFAULT true;
+ALTER TABLE labels DROP CONSTRAINT IF EXISTS labels_name_key;
+CREATE UNIQUE INDEX IF NOT EXISTS labels_sibling_name_idx
+  ON labels (COALESCE(parent_id, '00000000-0000-0000-0000-000000000000'::uuid), lower(name));
