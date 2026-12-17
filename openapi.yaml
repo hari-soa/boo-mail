@@ -217,6 +217,30 @@ paths:
   /labels/{id}:
     parameters:
       - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+    patch:
+      operationId: updateLabel
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              properties:
+                name: { type: string, minLength: 1, maxLength: 30 }
+                color: { $ref: "#/components/schemas/Color" }
+                parentId: { type: string, format: uuid, nullable: true }
+                visible: { type: boolean }
+      responses:
+        default: { $ref: "#/components/responses/Error" }
+        "200":
+          description: Updated label
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Label" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
     delete:
       operationId: deleteLabel
       responses:
@@ -336,14 +360,18 @@ components:
       properties:
         name: { type: string, minLength: 1, maxLength: 30 }
         color: { $ref: "#/components/schemas/Color" }
+        parentId: { type: string, format: uuid, nullable: true }
     Label:
       type: object
       additionalProperties: false
-      required: [id, name, color]
+      required: [id, name, color, parentId, visible, unread]
       properties:
         id: { type: string, format: uuid }
         name: { type: string }
         color: { $ref: "#/components/schemas/Color" }
+        parentId: { type: string, format: uuid, nullable: true }
+        visible: { type: boolean }
+        unread: { type: integer }
     Compose:
       type: object
       additionalProperties: false
