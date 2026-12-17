@@ -39,6 +39,7 @@ const unreadable = (): { content: Content; date?: Date } => ({
 
 export const createSync = (db: Db, store: MessageStore, source: MailSource | undefined) => {
   let running: Promise<number> | undefined;
+  let cursors: Partial<Record<Mailbox, Cursor>> | undefined;
 
   const loadCursors = async (): Promise<Partial<Record<Mailbox, Cursor>>> => {
     const state = await db.query<{ mailbox: Mailbox; uid_validity: string; last_uid: string }>(
@@ -51,7 +52,9 @@ export const createSync = (db: Db, store: MessageStore, source: MailSource | und
 
   const pull = async (fetchNew: MailSource): Promise<number> => {
     let imported = 0;
-    await fetchNew(await loadCursors(), async (mailbox, uidValidity, mail) => {
+    cursors ??= await loadCursors();
+    const known = cursors;
+    await fetchNew({ ...known }, async (mailbox, uidValidity, mail) => {
       const { content, date } = await read(mail).catch(unreadable);
       const id = await store.insert(content, mailbox === "junk" ? "spam" : "inbox", {
         isRead: false,
@@ -64,6 +67,7 @@ export const createSync = (db: Db, store: MessageStore, source: MailSource | und
          ON CONFLICT (mailbox) DO UPDATE SET uid_validity = $2, last_uid = $3`,
         [mailbox, uidValidity, mail.uid],
       );
+      known[mailbox] = { uidValidity, lastUid: mail.uid };
     });
     return imported;
   };
