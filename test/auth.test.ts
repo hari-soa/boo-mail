@@ -93,6 +93,6 @@ describe("authentication", () => {
 
   it("refuses an unsafe production configuration", async () => {
     const base = await testConfig();
-    expect(() => loadConfig({ ...base, DB_SSL: "true", PUSH_PREVIEW: "false", NODE_ENV: "production" } as unknown as NodeJS.ProcessEnv)).toThrow(/TOTP_SECRET/);
+    expect(() => loadConfig({ ...base, DB_SSL: "true", KEEP_ALIVE_DB: "true", PUSH_PREVIEW: "false", NODE_ENV: "production" } as unknown as NodeJS.ProcessEnv)).toThrow(/TOTP_SECRET/);
   });
 });
