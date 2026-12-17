@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { simpleParser, type AddressObject } from "mailparser";
 import type { Db } from "../db/pool.js";
+import type { Incoming } from "../push/notifier.js";
 import type { Cursor, Mailbox, MailSource, RawMail } from "./imap.js";
 import type { Content, MessageStore } from "./store.js";
 
@@ -37,7 +38,12 @@ const unreadable = (): { content: Content; date?: Date } => ({
   },
 });
 
-export const createSync = (db: Db, store: MessageStore, source: MailSource | undefined) => {
+export const createSync = (
+  db: Db,
+  store: MessageStore,
+  source: MailSource | undefined,
+  announce: (mails: Incoming[]) => Promise<void> = async () => {},
+) => {
   let running: Promise<number> | undefined;
   let cursors: Partial<Record<Mailbox, Cursor>> | undefined;
 
@@ -52,9 +58,10 @@ export const createSync = (db: Db, store: MessageStore, source: MailSource | und
 
   const pull = async (fetchNew: MailSource): Promise<number> => {
     let imported = 0;
+    const arrived: Incoming[] = [];
     cursors ??= await loadCursors();
     const known = cursors;
-    await fetchNew({ ...known }, async (mailbox, uidValidity, mail) => {
+    const fetching = fetchNew({ ...known }, async (mailbox, uidValidity, mail) => {
       const { content, date } = await read(mail).catch(unreadable);
       const id = await store.insert(content, mailbox === "junk" ? "spam" : "inbox", {
         isRead: false,
@@ -62,6 +69,7 @@ export const createSync = (db: Db, store: MessageStore, source: MailSource | und
         date,
       });
       if (id) imported += 1;
+      if (id && mailbox === "inbox") arrived.push({ from: content.from, subject: content.subject, date });
       await db.query(
         `INSERT INTO sync_cursors (mailbox, uid_validity, last_uid) VALUES ($1, $2, $3)
          ON CONFLICT (mailbox) DO UPDATE SET uid_validity = $2, last_uid = $3`,
@@ -69,6 +77,11 @@ export const createSync = (db: Db, store: MessageStore, source: MailSource | und
       );
       known[mailbox] = { uidValidity, lastUid: mail.uid };
     });
+    try {
+      await fetching;
+    } finally {
+      await announce(arrived).catch((error: Error) => console.error("Notification failed:", error.message));
+    }
     return imported;
   };
 

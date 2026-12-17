@@ -223,6 +223,61 @@ paths:
         default: { $ref: "#/components/responses/Error" }
         "204": { description: Label deleted }
         "404": { $ref: "#/components/responses/Error" }
+  /push:
+    get:
+      operationId: getPushKey
+      responses:
+        default: { $ref: "#/components/responses/Error" }
+        "200":
+          description: Public key for push subscriptions, null when notifications are off
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [publicKey]
+                properties:
+                  publicKey: { type: string, nullable: true }
+  /push/subscribe:
+    post:
+      operationId: subscribePush
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [endpoint, keys]
+              properties:
+                endpoint: { type: string, maxLength: 1000 }
+                keys:
+                  type: object
+                  additionalProperties: false
+                  required: [p256dh, auth]
+                  properties:
+                    p256dh: { type: string, pattern: "^[A-Za-z0-9_-]{87}=?$" }
+                    auth: { type: string, pattern: "^[A-Za-z0-9_-]{22}(==)?$" }
+      responses:
+        default: { $ref: "#/components/responses/Error" }
+        "204": { description: Device registered }
+        "503": { $ref: "#/components/responses/Error" }
+  /push/unsubscribe:
+    post:
+      operationId: unsubscribePush
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [endpoint]
+              properties:
+                endpoint: { type: string, maxLength: 1000 }
+      responses:
+        default: { $ref: "#/components/responses/Error" }
+        "204": { description: Device removed }
   /sync:
     post:
       operationId: syncMail
