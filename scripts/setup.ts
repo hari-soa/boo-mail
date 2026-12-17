@@ -39,6 +39,7 @@ console.log(`LOGIN_EMAIL=${email}`);
 console.log(`LOGIN_PASSWORD_HASH='${hash}'`);
 console.log(`TOTP_SECRET=${secret}`);
 console.log(`DATA_KEY=${randomBytes(32).toString("hex")}`);
+console.log(`MAIL_RELAY_SECRET=${randomBytes(32).toString("hex")}`);
 process.stderr.write(
   `\nAdd this account to your authenticator app:\notpauth://totp/BooMail:${encodeURIComponent(email)}?secret=${secret}&issuer=BooMail\n`,
 );

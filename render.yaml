@@ -1,0 +1,30 @@
+services:
+  - type: web
+    name: boo-mail-api
+    runtime: node
+    plan: free
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - { key: NODE_VERSION, value: "22" }
+      - { key: NODE_ENV, value: production }
+      - { key: HOST, value: 0.0.0.0 }
+      - { key: TRUST_PROXY, value: "1" }
+      - { key: DB_PORT, value: "5432" }
+      - { key: DB_SSL, value: "true" }
+      - { key: IMAP_PORT, value: "993" }
+      - { key: APP_ORIGIN, sync: false }
+      - { key: DB_HOST, sync: false }
+      - { key: DB_NAME, sync: false }
+      - { key: DB_USER, sync: false }
+      - { key: DB_PASSWORD, sync: false }
+      - { key: LOGIN_EMAIL, sync: false }
+      - { key: LOGIN_PASSWORD_HASH, sync: false }
+      - { key: TOTP_SECRET, sync: false }
+      - { key: DATA_KEY, sync: false }
+      - { key: IMAP_HOST, sync: false }
+      - { key: IMAP_USER, sync: false }
+      - { key: IMAP_PASSWORD, sync: false }
+      - { key: MAIL_RELAY_URL, sync: false }
+      - { key: MAIL_RELAY_SECRET, sync: false }

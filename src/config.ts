@@ -23,13 +23,21 @@ const schema = z
     SMTP_PORT: z.coerce.number().int().positive().default(465),
     SMTP_USER: optional,
     SMTP_PASSWORD: optional,
+    MAIL_RELAY_URL: optional,
+    MAIL_RELAY_SECRET: optional,
     IMAP_HOST: optional,
     IMAP_PORT: z.coerce.number().int().positive().default(993),
     IMAP_USER: optional,
     IMAP_PASSWORD: optional,
   })
   .superRefine((env, context) => {
+    if (env.MAIL_RELAY_URL && (env.MAIL_RELAY_SECRET?.length ?? 0) < 32) {
+      context.addIssue({ code: "custom", path: ["MAIL_RELAY_SECRET"], message: "needs at least 32 characters" });
+    }
     if (env.NODE_ENV !== "production") return;
+    if (env.MAIL_RELAY_URL && !env.MAIL_RELAY_URL.startsWith("https://")) {
+      context.addIssue({ code: "custom", path: ["MAIL_RELAY_URL"], message: "must use https in production" });
+    }
     if (!env.TOTP_SECRET) {
       context.addIssue({ code: "custom", path: ["TOTP_SECRET"], message: "required in production" });
     }

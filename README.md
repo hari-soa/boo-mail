@@ -26,8 +26,9 @@ Create the PostgreSQL database, then describe it in `.env`:
 | `DB_NAME` | Database name | required |
 | `DB_USER` | Database user | required |
 | `DB_PASSWORD` | Database password, written as is, without URL encoding | required |
+| `DB_SSL` | `true` to require a verified TLS connection (Neon) | `false` |
 
-`npm run setup` asks for your login email and password, then prints `LOGIN_PASSWORD_HASH`, `TOTP_SECRET` and `DATA_KEY`. Copy them into `.env`, replacing the empty entries, and add the `otpauth://` link to an authenticator app.
+`npm run setup` asks for your login email and password, then prints `LOGIN_PASSWORD_HASH`, `TOTP_SECRET`, `DATA_KEY` and `MAIL_RELAY_SECRET`. Copy them into `.env`, replacing the empty entries, and add the `otpauth://` link to an authenticator app.
 
 Keep a copy of `DATA_KEY` somewhere safe and separate from the database. Without it, stored mail cannot be recovered.
 
@@ -38,6 +39,7 @@ BooMail is a mail client with its own encrypted storage, not a mail server. To e
 | Variable | Purpose |
 | --- | --- |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` | Sending. Port 465 uses TLS, other ports require STARTTLS. |
+| `MAIL_RELAY_URL`, `MAIL_RELAY_SECRET` | Sending through the relay of `boo-mail-ui`, for hosts that block SMTP. Replaces `SMTP_*`. |
 | `IMAP_HOST`, `IMAP_PORT`, `IMAP_USER`, `IMAP_PASSWORD` | Receiving. The inbox and the junk folder are checked every minute. |
 
 Without SMTP, only notes addressed to yourself are delivered.
@@ -67,7 +69,37 @@ npm test
 
 [openapi.yaml](openapi.yaml) is the contract. Incoming requests are validated against it.
 
-## Production
+## Free hosting: Neon, Render and Vercel
+
+No Google client ID is needed. BooMail reads a dedicated mailbox with IMAP and a password. For Gmail, that is an app password.
+
+### 1. Neon (database)
+
+Create a project, then copy the host, database, user and password into the `DB_*` variables and set `DB_SSL=true`.
+
+### 2. Render (API)
+
+Create a Blueprint from this repository ([render.yaml](render.yaml)) and fill in the variables it asks for. `APP_ORIGIN` is the Vercel address of the client, without a trailing slash.
+
+### 3. Vercel (client and mail relay)
+
+Follow the README of `boo-mail-ui`. Render free services cannot open ports 25, 465 or 587, so set `MAIL_RELAY_URL=https://your-client.vercel.app/api/relay` and the same `MAIL_RELAY_SECRET` on both sides. The `SMTP_*` variables then live on Vercel.
+
+### 4. Keep the API awake
+
+A free Render service sleeps after 15 minutes without requests, and no mail is checked while it sleeps. Create a free job on a scheduler such as cron-job.org that requests `https://your-api.onrender.com/api/health` every 10 minutes. This route does not touch the database.
+
+### Free plan limits
+
+| Service | Limit | Effect on BooMail |
+| --- | --- | --- |
+| Neon | 100 compute hours and 1 GB per project each month | The database sleeps while there is no new mail and the app is closed |
+| Render | 750 instance hours per month | Enough for one service running all month |
+| Vercel Hobby | Personal, non-commercial use only | A commercial use needs a paid plan |
+
+Check the current limits of each provider, they change.
+
+## Self-hosting
 
 1. Build the client in `boo-mail-ui` with `npm run build`.
 2. Set `NODE_ENV=production`, `APP_ORIGIN=https://your.domain`, `UI_DIST=/path/to/boo-mail-ui/dist` and `TRUST_PROXY=1`.
