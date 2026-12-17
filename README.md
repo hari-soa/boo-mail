@@ -96,11 +96,11 @@ Follow the README of `boo-mail-ui`. Render free services cannot open ports 25, 4
 
 ### 4. Keep the API and database awake
 
-The server pings itself and the database every 14 seconds.
+The server pings itself and the database every 840 seconds.
 
 | Variable | Purpose | Default |
 | --- | --- | --- |
-| `KEEP_ALIVE_SECONDS` | Delay between two pings, `0` turns them off | `14` |
+| `KEEP_ALIVE_SECONDS` | Delay between two pings, `0` turns them off | `840` |
 | `KEEP_ALIVE_DB` | `false` pings the server only and lets the database sleep | `true` |
 | `RENDER_EXTERNAL_URL` | Public address of the API, set by Render | server ping off |
 
