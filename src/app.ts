@@ -12,9 +12,11 @@ import { imapSource, type MailSource } from "./mail/imap.js";
 import { smtpSender, type Sender } from "./mail/smtp.js";
 import { createMessageStore } from "./mail/store.js";
 import { createSync } from "./mail/sync.js";
+import { createNotifier, type Delivery } from "./push/notifier.js";
 import { authRoutes } from "./routes/auth.js";
 import { labelRoutes } from "./routes/labels.js";
 import { messageRoutes } from "./routes/messages.js";
+import { pushRoutes } from "./routes/push.js";
 import { syncRoutes } from "./routes/sync.js";
 import { createCipher } from "./security/crypto.js";
 import { checkOrigin, requireSession } from "./security/middleware.js";
@@ -32,6 +34,7 @@ const handleError: ErrorRequestHandler = (error, _request, response, _next) => {
 export interface Services {
   sender?: Sender;
   source?: MailSource;
+  delivery?: Delivery;
 }
 
 export const createServices = (config: Config): Services => ({
@@ -42,7 +45,8 @@ export const createServices = (config: Config): Services => ({
 export const createApp = (config: Config, db: Db, services: Services = createServices(config)): Express => {
   const app = express();
   const store = createMessageStore(db, createCipher(config.DATA_KEY));
-  const sync = createSync(db, store, services.source);
+  const notifier = createNotifier(db, config, services.delivery);
+  const sync = createSync(db, store, services.source, notifier.notify);
   app.locals.sync = sync;
   const production = config.NODE_ENV === "production";
 
@@ -99,6 +103,7 @@ export const createApp = (config: Config, db: Db, services: Services = createSer
   app.use("/api/messages", messageRoutes(store, config.LOGIN_EMAIL, services.sender));
   app.use("/api/labels", labelRoutes(db));
   app.use("/api/sync", syncRoutes(sync));
+  app.use("/api/push", pushRoutes(notifier));
 
   if (config.UI_DIST) {
     const root = path.resolve(config.UI_DIST);

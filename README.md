@@ -28,7 +28,7 @@ Create the PostgreSQL database, then describe it in `.env`:
 | `DB_PASSWORD` | Database password, written as is, without URL encoding | required |
 | `DB_SSL` | `true` to require a verified TLS connection (Neon) | `false` |
 
-`npm run setup` asks for your login email and password, then prints `LOGIN_PASSWORD_HASH`, `TOTP_SECRET`, `DATA_KEY` and `MAIL_RELAY_SECRET`. Copy them into `.env`, replacing the empty entries, and add the `otpauth://` link to an authenticator app.
+`npm run setup` asks for your login email and password, then prints `LOGIN_PASSWORD_HASH`, `TOTP_SECRET`, `DATA_KEY`, `MAIL_RELAY_SECRET` and the `VAPID_*` keys. Copy them into `.env`, replacing the empty entries, and add the `otpauth://` link to an authenticator app.
 
 Keep a copy of `DATA_KEY` somewhere safe and separate from the database. Without it, stored mail cannot be recovered.
 
@@ -56,6 +56,15 @@ The connected mailbox must accept a password over IMAP:
 | Outlook.com, Hotmail, Microsoft 365 | No, requires OAuth |
 
 An existing inbox is imported oldest first, 200 messages per folder and per minute.
+
+## Notifications
+
+| Variable | Purpose | Default |
+| --- | --- | --- |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Web Push keys, printed by `npm run setup` | notifications off |
+| `PUSH_PREVIEW` | `true` shows the sender and subject on the lock screen | `false` |
+
+Each device is registered from the client. It keeps receiving notifications after you sign out, until you turn them off on that device. A device without network gets them when it reconnects, within 7 days. Changing the keys removes every device. Only new inbox mail less than a day old is announced, checked once a minute.
 
 ## Tests
 

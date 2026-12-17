@@ -25,6 +25,12 @@ const schema = z
     SMTP_PASSWORD: optional,
     MAIL_RELAY_URL: optional,
     MAIL_RELAY_SECRET: optional,
+    VAPID_PUBLIC_KEY: optional,
+    VAPID_PRIVATE_KEY: optional,
+    PUSH_PREVIEW: z
+      .enum(["true", "false", ""])
+      .default("false")
+      .transform((value) => value === "true"),
     IMAP_HOST: optional,
     IMAP_PORT: z.coerce.number().int().positive().default(993),
     IMAP_USER: optional,
