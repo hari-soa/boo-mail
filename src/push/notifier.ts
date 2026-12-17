@@ -1,4 +1,4 @@
-import webpush from "web-push";
+import { sendNotification } from "web-push";
 import type { Config } from "../config.js";
 import type { Db } from "../db/pool.js";
 
@@ -40,7 +40,7 @@ const webPushDelivery = (config: Config): Delivery | undefined => {
   if (!publicKey || !privateKey) return undefined;
   const vapidDetails = { subject: `mailto:${config.LOGIN_EMAIL}`, publicKey, privateKey };
   return (subscription, payload) =>
-    webpush.sendNotification(subscription, payload, { vapidDetails, TTL: keptSeconds, urgency: "high", timeout: 10_000 });
+    sendNotification(subscription, payload, { vapidDetails, TTL: keptSeconds, urgency: "high", timeout: 10_000 });
 };
 
 export const createNotifier = (db: Db, config: Config, delivery = webPushDelivery(config)) => {
