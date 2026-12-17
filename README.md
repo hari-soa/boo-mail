@@ -94,15 +94,23 @@ Create a Blueprint from this repository ([render.yaml](render.yaml)) and fill in
 
 Follow the README of `boo-mail-ui`. Render free services cannot open ports 25, 465 or 587, so set `MAIL_RELAY_URL=https://your-client.vercel.app/api/relay` and the same `MAIL_RELAY_SECRET` on both sides. The `SMTP_*` variables then live on Vercel.
 
-### 4. Keep the API awake
+### 4. Keep the API and database awake
 
-A free Render service sleeps after 15 minutes without requests, and no mail is checked while it sleeps. Create a free job on a scheduler such as cron-job.org that requests `https://your-api.onrender.com/api/health` every 10 minutes. This route does not touch the database.
+The server pings itself and the database every 14 seconds.
+
+| Variable | Purpose | Default |
+| --- | --- | --- |
+| `KEEP_ALIVE_SECONDS` | Delay between two pings, `0` turns them off | `14` |
+| `KEEP_ALIVE_DB` | `false` pings the server only and lets the database sleep | `true` |
+| `RENDER_EXTERNAL_URL` | Public address of the API, set by Render | server ping off |
+
+A sleeping server cannot ping itself. To wake it after an outage, create a free job on a scheduler such as cron-job.org that requests `https://your-api.onrender.com/api/health` every 10 minutes.
 
 ### Free plan limits
 
 | Service | Limit | Effect on BooMail |
 | --- | --- | --- |
-| Neon | 100 compute hours and 1 GB per project each month | The database sleeps while there is no new mail and the app is closed |
+| Neon | 100 compute hours and 1 GB per project each month | With `KEEP_ALIVE_DB=true` the database never sleeps: at 0.25 CU the 100 hours last about 16 days, then it is suspended until the next month |
 | Render | 750 instance hours per month | Enough for one service running all month |
 | Vercel Hobby | Personal, non-commercial use only | A commercial use needs a paid plan |
 
