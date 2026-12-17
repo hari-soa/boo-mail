@@ -10,7 +10,7 @@ const schema = z
   .object({
     NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
     PORT: z.coerce.number().int().positive().default(3000),
-    HOST: z.string().default("127.0.0.1"),
+    HOST: z.string().default("0.0.0.0"),
     APP_ORIGIN: z.url(),
     ...databaseFields,
     LOGIN_EMAIL: z.email().transform((value) => value.toLowerCase()),
