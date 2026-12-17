@@ -2,6 +2,7 @@ import { Router } from "express";
 import type { Config } from "../config.js";
 import type { Db } from "../db/pool.js";
 import { HttpError } from "../errors.js";
+import { createDeviceToken, deviceCookieName, deviceCookieOptions, isTrustedDevice } from "../security/device.js";
 import { cookieName, cookieOptions, readSession } from "../security/middleware.js";
 import { verifyPassword } from "../security/password.js";
 import { createSession, destroySession, type Session } from "../security/sessions.js";
@@ -36,17 +37,24 @@ export const authRoutes = (db: Db, config: Config): Router => {
     const { email, password, code } = request.body as { email: string; password: string; code?: string };
     const passwordMatches = await verifyPassword(config.LOGIN_PASSWORD_HASH, password);
     const emailMatches = email.trim().toLowerCase() === config.LOGIN_EMAIL;
-    const codeMatches =
-      passwordMatches && emailMatches && config.TOTP_SECRET
-        ? await consumeCode(db, config.TOTP_SECRET, code ?? "")
-        : !config.TOTP_SECRET;
-    if (!passwordMatches || !emailMatches || !codeMatches) throw new HttpError(401, "Invalid credentials");
+    if (!passwordMatches || !emailMatches) throw new HttpError(401, "Invalid credentials");
+
+    if (config.TOTP_SECRET && !isTrustedDevice(config, request)) {
+      if (!code) {
+        response.json({ authenticated: false, totpRequired, codeRequired: true });
+        return;
+      }
+      if (!(await consumeCode(db, config.TOTP_SECRET, code))) throw new HttpError(401, "Invalid code");
+    }
 
     await clearAttempts(db, ip);
     const previous = await readSession(db, config, request);
     if (previous) await destroySession(db, previous.tokenHash);
     const { token, csrfToken } = await createSession(db);
     response.cookie(cookieName(config), token, cookieOptions(config));
+    if (totpRequired) {
+      response.cookie(deviceCookieName(config), createDeviceToken(config), deviceCookieOptions(config));
+    }
     response.json({ authenticated: true, totpRequired, email: config.LOGIN_EMAIL, csrfToken });
   });
 
