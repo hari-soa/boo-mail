@@ -187,6 +187,35 @@ paths:
         default: { $ref: "#/components/responses/Error" }
         "204": { description: "Moved to trash, or deleted if already there" }
         "404": { $ref: "#/components/responses/Error" }
+  /messages/{id}/restore:
+    parameters:
+      - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: restoreMessage
+      responses:
+        default: { $ref: "#/components/responses/Error" }
+        "200":
+          description: Message put back in the folder it was deleted from
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /trash:
+    delete:
+      operationId: emptyTrash
+      responses:
+        default: { $ref: "#/components/responses/Error" }
+        "200":
+          description: Every message in the trash was deleted for good
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [deleted]
+                properties:
+                  deleted: { type: integer }
   /labels:
     get:
       operationId: listLabels

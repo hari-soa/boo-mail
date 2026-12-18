@@ -112,11 +112,28 @@ export const messageRoutes = (store: MessageStore, owner: string, sender: Sender
     response.json(await load(id));
   });
 
+  router.post("/:id/restore", async (request, response) => {
+    const { id } = request.params;
+    await load(id);
+    if (!(await store.restore(id))) throw new HttpError(400, "Only a message in the trash can be restored");
+    response.json(await load(id));
+  });
+
   router.delete("/:id", async (request, response) => {
     const message = await load(request.params.id);
     if (message.folder === "trash") await store.remove(message.id);
     else await store.update(message.id, { folder: "trash" });
     response.status(204).end();
+  });
+
+  return router;
+};
+
+export const trashRoutes = (store: MessageStore): Router => {
+  const router = Router();
+
+  router.delete("/", async (_request, response) => {
+    response.json({ deleted: await store.emptyTrash() });
   });
 
   return router;
