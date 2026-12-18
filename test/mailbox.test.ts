@@ -54,7 +54,7 @@ describe("mailbox", () => {
     const { agent, headers } = await login(await appWith(db));
     const sent = await agent.post("/api/messages").set(headers).send(note).expect(201);
     const label = await agent.post("/api/labels").set(headers).send({ name: "Work", color: "army" }).expect(201);
-    await agent.post("/api/labels").set(headers).send({ name: "Work", color: "plum" }).expect(409);
+    await agent.post("/api/labels").set(headers).send({ name: "Work", color: "indigo" }).expect(409);
     await agent.post("/api/labels").set(headers).send({ name: "Bad", color: "pink" }).expect(400);
     const url = `/api/messages/${sent.body.id}`;
     await agent.patch(url).set(headers).send({ isStarred: true, labelIds: [label.body.id] }).expect(200);

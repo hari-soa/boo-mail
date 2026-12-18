@@ -387,7 +387,7 @@ components:
       enum: [inbox, starred, sent, drafts, archive, spam, trash, all]
     Color:
       type: string
-      enum: [midnight, army, burgundy, plum, teal, rust, ochre, slate]
+      enum: [midnight, army, teal, rust, ochre, slate, indigo, white, blue, orange, green, graphite]
     LabelInput:
       type: object
       additionalProperties: false

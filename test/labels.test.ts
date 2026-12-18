@@ -18,10 +18,10 @@ describe("labels", () => {
     const { agent, headers } = await login(await appWith(db));
     const create = (body: object) => agent.post("/api/labels").set(headers).send(body);
     const work = (await create({ name: "Work", color: "army" }).expect(201)).body;
-    const client = (await create({ name: "Client", color: "plum", parentId: work.id }).expect(201)).body;
-    await create({ name: "client", color: "plum", parentId: work.id }).expect(409);
-    await create({ name: "Client", color: "plum" }).expect(201);
-    await create({ name: "Lost", color: "plum", parentId: "00000000-0000-4000-8000-000000000000" }).expect(404);
+    const client = (await create({ name: "Client", color: "indigo", parentId: work.id }).expect(201)).body;
+    await create({ name: "client", color: "indigo", parentId: work.id }).expect(409);
+    await create({ name: "Client", color: "indigo" }).expect(201);
+    await create({ name: "Lost", color: "indigo", parentId: "00000000-0000-4000-8000-000000000000" }).expect(404);
 
     const update = (id: string, body: object) => agent.patch(`/api/labels/${id}`).set(headers).send(body);
     await update(work.id, { parentId: client.id }).expect(400);
