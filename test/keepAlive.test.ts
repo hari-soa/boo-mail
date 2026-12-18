@@ -15,13 +15,13 @@ afterEach(() => {
 });
 
 describe("keep-alive", () => {
-  it("pings the server and the database every 14 seconds", async () => {
+  it("pings the server and the database every 14 minutes", async () => {
     const config = await testConfig({ RENDER_EXTERNAL_URL: url });
     const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response());
     const { query, db } = fakeDb();
     vi.useFakeTimers();
     const timer = startKeepAlive(config, db);
-    await vi.advanceTimersByTimeAsync(28_000);
+    await vi.advanceTimersByTimeAsync(2 * 840_000);
     clearInterval(timer);
     expect(fetchSpy).toHaveBeenCalledTimes(2);
     expect(fetchSpy).toHaveBeenCalledWith(`${url}/api/health`, expect.anything());
@@ -40,6 +40,13 @@ describe("keep-alive", () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     await createPing(await testConfig(), db)();
     expect(log).toHaveBeenCalledWith("Keep-alive failed:", "down");
+  });
+
+  it("waits 14 minutes by default and in the Render blueprint", async () => {
+    const { readFile } = await import("node:fs/promises");
+    expect((await testConfig()).KEEP_ALIVE_SECONDS).toBe(840);
+    const blueprint = await readFile(new URL("../render.yaml", import.meta.url), "utf8");
+    expect(blueprint).toMatch(/KEEP_ALIVE_SECONDS, value: "840"/);
   });
 
   it("can be turned off", async () => {

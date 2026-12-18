@@ -36,7 +36,7 @@ const schema = z
     IMAP_USER: optional,
     IMAP_PASSWORD: optional,
     RENDER_EXTERNAL_URL: optional,
-    KEEP_ALIVE_SECONDS: z.coerce.number().int().min(0).default(14),
+    KEEP_ALIVE_SECONDS: z.coerce.number().int().min(0).default(840),
     KEEP_ALIVE_DB: z
       .enum(["true", "false", ""])
       .default("true")
