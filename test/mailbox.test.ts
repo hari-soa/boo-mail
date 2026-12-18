@@ -24,6 +24,7 @@ describe("mailbox", () => {
     expect(inbox.body.items[0]).toMatchObject({ subject: "Secret plan", isRead: false });
     const counts = await agent.get("/api/messages/counts").expect(200);
     expect(counts.body.inbox).toBe(1);
+    expect(counts.body).toEqual({ inbox: 1, starred: 0, sent: 1, drafts: 0, archive: 0, spam: 0, trash: 0, all: 2 });
     const stored = await db.query<{ payload: Buffer }>("SELECT payload FROM messages");
     for (const row of stored.rows) expect(row.payload.toString("latin1")).not.toContain("midnight");
   });
@@ -85,6 +86,18 @@ describe("mailbox", () => {
     expect((await agent.delete("/api/trash").set(headers).expect(200)).body).toEqual({ deleted: 1 });
     expect((await agent.get("/api/messages?folder=trash")).body.total).toBe(0);
     expect((await agent.get("/api/messages?folder=archive")).body.total).toBe(1);
+  });
+
+  it("counts starred, archived and trashed messages", async () => {
+    const { agent, headers } = await login(await appWith(db));
+    const ids: string[] = [];
+    for (const subject of ["a", "b", "c"]) {
+      ids.push((await agent.post("/api/messages").set(headers).send({ ...note, subject }).expect(201)).body.id);
+    }
+    await agent.patch(`/api/messages/${ids[0]}`).set(headers).send({ isStarred: true, folder: "archive" }).expect(200);
+    await agent.delete(`/api/messages/${ids[1]}`).set(headers).expect(204);
+    const counts = (await agent.get("/api/messages/counts").expect(200)).body;
+    expect(counts).toEqual({ inbox: 3, starred: 1, sent: 1, drafts: 0, archive: 1, spam: 0, trash: 1, all: 5 });
   });
 
   it("restores a deleted draft as a draft", async () => {

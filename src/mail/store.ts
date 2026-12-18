@@ -36,6 +36,17 @@ export interface Query {
   page: number;
 }
 
+export interface Counts {
+  inbox: number;
+  starred: number;
+  sent: number;
+  drafts: number;
+  archive: number;
+  spam: number;
+  trash: number;
+  all: number;
+}
+
 export const pageSize = 50;
 
 interface Row {
@@ -147,14 +158,19 @@ export const createMessageStore = (db: Db, cipher: Cipher) => {
     return { items: result.rows.map(toMessage), total: count.rows[0]?.total ?? 0 };
   };
 
-  const counts = async (): Promise<{ inbox: number; drafts: number; spam: number }> => {
-    const result = await db.query<{ inbox: number; drafts: number; spam: number }>(
+  const counts = async (): Promise<Counts> => {
+    const result = await db.query<Counts>(
       `SELECT count(*) FILTER (WHERE folder = 'inbox' AND NOT is_read)::int AS inbox,
+              count(*) FILTER (WHERE is_starred AND folder NOT IN ('trash', 'spam'))::int AS starred,
+              count(*) FILTER (WHERE folder = 'sent')::int AS sent,
               count(*) FILTER (WHERE folder = 'drafts')::int AS drafts,
-              count(*) FILTER (WHERE folder = 'spam' AND NOT is_read)::int AS spam
+              count(*) FILTER (WHERE folder = 'archive')::int AS archive,
+              count(*) FILTER (WHERE folder = 'spam' AND NOT is_read)::int AS spam,
+              count(*) FILTER (WHERE folder = 'trash')::int AS trash,
+              count(*) FILTER (WHERE folder NOT IN ('trash', 'spam'))::int AS "all"
        FROM messages`,
     );
-    return result.rows[0] ?? { inbox: 0, drafts: 0, spam: 0 };
+    return result.rows[0] as Counts;
   };
 
   const update = async (id: string, changes: Changes): Promise<void> => {
