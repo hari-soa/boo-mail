@@ -57,6 +57,12 @@ The connected mailbox must accept a password over IMAP:
 
 An existing inbox is imported oldest first, 200 messages per folder and per minute.
 
+## Labels
+
+BooMail creates fixed labels for the services that write to you: GitHub (white), Vercel (graphite), Render (indigo), Google (blue), Neon (green) and Postman (orange). A fixed label keeps its name and color, can be hidden but not deleted, and is applied to incoming mail by sender domain (`github.com`, `vercel.com`, `render.com`, `google.com`, `neon.tech`, `postman.com`). An existing top-level label with the same name is adopted.
+
+Any label can also have its own rules, from the client: a sender address (`news@example.com`), a sender domain (`example.com`) or a keyword in the subject or body. A new rule is applied to the mail already received, then to every new message. Rules apply to incoming mail only.
+
 ## Notifications
 
 | Variable | Purpose | Default |

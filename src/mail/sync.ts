@@ -3,6 +3,7 @@ import { simpleParser, type AddressObject } from "mailparser";
 import type { Db } from "../db/pool.js";
 import type { Incoming } from "../push/notifier.js";
 import type { Cursor, Mailbox, MailSource, RawMail } from "./imap.js";
+import type { Labeler, StoredRule } from "./labeler.js";
 import type { Content, MessageStore } from "./store.js";
 
 const addresses = (field: AddressObject | AddressObject[] | undefined): string[] =>
@@ -43,6 +44,7 @@ export const createSync = (
   store: MessageStore,
   source: MailSource | undefined,
   announce: (mails: Incoming[]) => Promise<void> = async () => {},
+  labeler?: Labeler,
 ) => {
   let running: Promise<number> | undefined;
   let cursors: Partial<Record<Mailbox, Cursor>> | undefined;
@@ -59,6 +61,7 @@ export const createSync = (
   const pull = async (fetchNew: MailSource): Promise<number> => {
     let imported = 0;
     const arrived: Incoming[] = [];
+    let rules: StoredRule[] | undefined;
     cursors ??= await loadCursors();
     const known = cursors;
     const fetching = fetchNew({ ...known }, async (mailbox, uidValidity, mail) => {
@@ -69,6 +72,10 @@ export const createSync = (
         date,
       });
       if (id) imported += 1;
+      if (id && labeler) {
+        rules ??= await labeler.rules();
+        for (const labelId of labeler.classify(rules, content)) await labeler.attach([id], labelId);
+      }
       if (id && mailbox === "inbox") arrived.push({ from: content.from, subject: content.subject, date });
       await db.query(
         `INSERT INTO sync_cursors (mailbox, uid_validity, last_uid) VALUES ($1, $2, $3)

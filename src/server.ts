@@ -2,6 +2,7 @@ import { createApp } from "./app.js";
 import { loadConfig } from "./config.js";
 import { createPool, migrate } from "./db/pool.js";
 import { startKeepAlive } from "./keepAlive.js";
+import type { Labeler } from "./mail/labeler.js";
 import type { Sync } from "./mail/sync.js";
 
 const config = loadConfig();
@@ -10,6 +11,7 @@ await migrate(db);
 
 const app = createApp(config, db);
 const sync = app.locals.sync as Sync;
+await (app.locals.labeler as Labeler).seedBrands();
 
 const poll = () => sync.run().catch((error: Error) => console.error("Sync failed:", error.message));
 

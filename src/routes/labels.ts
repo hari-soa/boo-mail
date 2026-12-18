@@ -2,6 +2,8 @@ import { randomUUID } from "node:crypto";
 import { Router } from "express";
 import type { Db } from "../db/pool.js";
 import { HttpError } from "../errors.js";
+import type { Labeler } from "../mail/labeler.js";
+import { cleanPattern, type RuleKind } from "../mail/rules.js";
 
 interface Changes {
   name?: string;
@@ -10,7 +12,9 @@ interface Changes {
   visible?: boolean;
 }
 
-const select = `SELECT l.id, l.name, l.color, l.parent_id AS "parentId", l.visible,
+const select = `SELECT l.id, l.name, l.color, l.parent_id AS "parentId", l.visible, (l.system_key IS NOT NULL) AS system,
+  COALESCE((SELECT json_agg(json_build_object('id', r.id, 'kind', r.kind, 'pattern', r.pattern, 'builtin', r.builtin)
+    ORDER BY r.builtin DESC, r.pattern) FROM label_rules r WHERE r.label_id = l.id), '[]'::json) AS rules,
   (SELECT count(*)::int FROM message_labels ml JOIN messages m ON m.id = ml.message_id
     WHERE ml.label_id = l.id AND NOT m.is_read AND m.folder NOT IN ('trash', 'spam')) AS unread
   FROM labels l`;
@@ -28,7 +32,7 @@ const cleanName = (name: string): string => {
   return trimmed;
 };
 
-export const labelRoutes = (db: Db): Router => {
+export const labelRoutes = (db: Db, labeler: Labeler): Router => {
   const router = Router();
 
   const load = async (id: string) => {
@@ -70,7 +74,10 @@ export const labelRoutes = (db: Db): Router => {
   router.patch("/:id", async (request, response) => {
     const id = request.params.id as string;
     const { name, color, parentId, visible } = request.body as Changes;
-    await load(id);
+    const current = await load(id);
+    if (current.system && (name !== undefined || color !== undefined || parentId !== undefined)) {
+      throw new HttpError(400, "A fixed label keeps its name, color and place, you can only hide it");
+    }
     if (parentId && (await isInside(parentId, id))) {
       throw new HttpError(400, "A label cannot be nested inside itself");
     }
@@ -95,7 +102,34 @@ export const labelRoutes = (db: Db): Router => {
     response.json(await load(id));
   });
 
+  router.post("/:id/rules", async (request, response) => {
+    const id = request.params.id as string;
+    const { kind, pattern } = request.body as { kind: RuleKind; pattern: string };
+    await load(id);
+    const clean = cleanPattern(kind, pattern);
+    const ruleId = randomUUID();
+    const added = await db.query(
+      "INSERT INTO label_rules (id, label_id, kind, pattern) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING",
+      [ruleId, id, kind, clean],
+    );
+    if (!added.rowCount) throw new HttpError(409, "This rule already exists");
+    const applied = await labeler.applyToExisting(id, { kind, pattern: clean });
+    response.status(201).json({ id: ruleId, kind, pattern: clean, builtin: false, applied });
+  });
+
+  router.delete("/:id/rules/:ruleId", async (request, response) => {
+    const result = await db.query("DELETE FROM label_rules WHERE id = $1 AND label_id = $2 AND NOT builtin", [
+      request.params.ruleId,
+      request.params.id,
+    ]);
+    if (!result.rowCount) throw new HttpError(404, "Rule not found");
+    response.status(204).end();
+  });
+
   router.delete("/:id", async (request, response) => {
+    if ((await load(request.params.id as string)).system) {
+      throw new HttpError(400, "A fixed label cannot be deleted, hide it instead");
+    }
     const result = await db.query("DELETE FROM labels WHERE id = $1", [request.params.id]);
     if (!result.rowCount) throw new HttpError(404, "Label not found");
     response.status(204).end();
