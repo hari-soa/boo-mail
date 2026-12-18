@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Db } from "../db/pool.js";
 import type { Cipher } from "../security/crypto.js";
+import { matches, type Rule } from "./rules.js";
 
 export type Folder = "inbox" | "sent" | "drafts" | "archive" | "spam" | "trash";
 export type View = Folder | "starred" | "all";
@@ -226,7 +227,14 @@ export const createMessageStore = (db: Db, cipher: Cipher) => {
     return result.rowCount ?? 0;
   };
 
-  return { find, insert, replaceDraft, transition, list, counts, update, remove, restore, emptyTrash };
+  const matching = async (rule: Rule): Promise<string[]> => {
+    const result = await db.query<{ id: string; payload: Buffer }>(
+      "SELECT id, payload FROM messages WHERE folder NOT IN ('sent', 'drafts')",
+    );
+    return result.rows.filter((row) => matches(rule, cipher.open<Content>(row.payload, row.id))).map((row) => row.id);
+  };
+
+  return { find, matching, insert, replaceDraft, transition, list, counts, update, remove, restore, emptyTrash };
 };
 
 export type MessageStore = ReturnType<typeof createMessageStore>;

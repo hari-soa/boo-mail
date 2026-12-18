@@ -281,6 +281,42 @@ paths:
         default: { $ref: "#/components/responses/Error" }
         "204": { description: Label deleted }
         "404": { $ref: "#/components/responses/Error" }
+  /labels/{id}/rules:
+    parameters:
+      - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: addLabelRule
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [kind, pattern]
+              properties:
+                kind: { type: string, enum: [sender, keyword] }
+                pattern: { type: string, minLength: 1, maxLength: 100 }
+      responses:
+        default: { $ref: "#/components/responses/Error" }
+        "201":
+          description: Rule created and applied to the mail already received
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AppliedRule" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /labels/{id}/rules/{ruleId}:
+    parameters:
+      - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+      - { in: path, name: ruleId, required: true, schema: { type: string, format: uuid } }
+    delete:
+      operationId: deleteLabelRule
+      responses:
+        default: { $ref: "#/components/responses/Error" }
+        "204": { description: Rule deleted }
+        "404": { $ref: "#/components/responses/Error" }
   /push:
     get:
       operationId: getPushKey
@@ -387,7 +423,7 @@ components:
       enum: [inbox, starred, sent, drafts, archive, spam, trash, all]
     Color:
       type: string
-      enum: [midnight, army, burgundy, plum, teal, rust, ochre, slate]
+      enum: [midnight, army, teal, rust, ochre, slate, indigo, white, blue, orange, green, graphite]
     LabelInput:
       type: object
       additionalProperties: false
@@ -399,14 +435,37 @@ components:
     Label:
       type: object
       additionalProperties: false
-      required: [id, name, color, parentId, visible, unread]
+      required: [id, name, color, parentId, visible, unread, system, rules]
       properties:
+        system: { type: boolean }
+        rules:
+          type: array
+          items: { $ref: "#/components/schemas/Rule" }
         id: { type: string, format: uuid }
         name: { type: string }
         color: { $ref: "#/components/schemas/Color" }
         parentId: { type: string, format: uuid, nullable: true }
         visible: { type: boolean }
         unread: { type: integer }
+    Rule:
+      type: object
+      additionalProperties: false
+      required: [id, kind, pattern, builtin]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string, enum: [sender, keyword] }
+        pattern: { type: string }
+        builtin: { type: boolean }
+    AppliedRule:
+      type: object
+      additionalProperties: false
+      required: [id, kind, pattern, builtin, applied]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string, enum: [sender, keyword] }
+        pattern: { type: string }
+        builtin: { type: boolean }
+        applied: { type: integer }
     Compose:
       type: object
       additionalProperties: false

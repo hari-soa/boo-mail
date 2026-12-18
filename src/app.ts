@@ -10,6 +10,7 @@ import type { Db } from "./db/pool.js";
 import { HttpError } from "./errors.js";
 import { imapSource, type MailSource } from "./mail/imap.js";
 import { smtpSender, type Sender } from "./mail/smtp.js";
+import { createLabeler } from "./mail/labeler.js";
 import { createMessageStore } from "./mail/store.js";
 import { createSync } from "./mail/sync.js";
 import { createNotifier, type Delivery } from "./push/notifier.js";
@@ -46,8 +47,10 @@ export const createApp = (config: Config, db: Db, services: Services = createSer
   const app = express();
   const store = createMessageStore(db, createCipher(config.DATA_KEY));
   const notifier = createNotifier(db, config, services.delivery);
-  const sync = createSync(db, store, services.source, notifier.notify);
+  const labeler = createLabeler(db, store);
+  const sync = createSync(db, store, services.source, notifier.notify, labeler);
   app.locals.sync = sync;
+  app.locals.labeler = labeler;
   const production = config.NODE_ENV === "production";
 
   app.disable("x-powered-by");
@@ -102,7 +105,7 @@ export const createApp = (config: Config, db: Db, services: Services = createSer
   app.use("/api/auth", authRoutes(db, config));
   app.use("/api/messages", messageRoutes(store, config.LOGIN_EMAIL, services.sender));
   app.use("/api/trash", trashRoutes(store));
-  app.use("/api/labels", labelRoutes(db));
+  app.use("/api/labels", labelRoutes(db, labeler));
   app.use("/api/sync", syncRoutes(sync));
   app.use("/api/push", pushRoutes(notifier));
 
