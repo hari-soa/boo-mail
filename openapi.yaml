@@ -113,17 +113,22 @@ paths:
       responses:
         default: { $ref: "#/components/responses/Error" }
         "200":
-          description: Unread and draft counters
+          description: Unread count of the inbox and spam, message count of every other view
           content:
             application/json:
               schema:
                 type: object
                 additionalProperties: false
-                required: [inbox, drafts, spam]
+                required: [inbox, starred, sent, drafts, archive, spam, trash, all]
                 properties:
                   inbox: { type: integer }
+                  starred: { type: integer }
+                  sent: { type: integer }
                   drafts: { type: integer }
+                  archive: { type: integer }
                   spam: { type: integer }
+                  trash: { type: integer }
+                  all: { type: integer }
   /messages/{id}:
     parameters:
       - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
