@@ -1,17 +1,17 @@
 import type { Config } from "./config.js";
-import type { Db } from "./db/pool.js";
 
-export const createPing = (config: Config, db: Db) => async (): Promise<void> => {
+export const createPing = (config: Config) => async (): Promise<void> => {
   const url = config.RENDER_EXTERNAL_URL;
-  const pings: Promise<unknown>[] = [];
-  if (url) pings.push(fetch(`${url}/api/health`, { signal: AbortSignal.timeout(10_000) }));
-  if (config.KEEP_ALIVE_DB) pings.push(db.query("SELECT 1"));
-  for (const result of await Promise.allSettled(pings)) {
-    if (result.status === "rejected") console.error("Keep-alive failed:", (result.reason as Error).message);
+  if (!url) return;
+  try {
+    const response = await fetch(`${url}/api/health`, { signal: AbortSignal.timeout(10_000) });
+    if (!response.ok) console.error("Keep-alive failed:", `status ${response.status}`);
+  } catch (error) {
+    console.error("Keep-alive failed:", (error as Error).message);
   }
 };
 
-export const startKeepAlive = (config: Config, db: Db): NodeJS.Timeout | undefined => {
+export const startKeepAlive = (config: Config): NodeJS.Timeout | undefined => {
   if (config.KEEP_ALIVE_SECONDS === 0) return undefined;
-  return setInterval(createPing(config, db), config.KEEP_ALIVE_SECONDS * 1000);
+  return setInterval(createPing(config), config.KEEP_ALIVE_SECONDS * 1000);
 };

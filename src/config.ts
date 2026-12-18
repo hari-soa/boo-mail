@@ -37,10 +37,6 @@ const schema = z
     IMAP_PASSWORD: optional,
     RENDER_EXTERNAL_URL: optional,
     KEEP_ALIVE_SECONDS: z.coerce.number().int().min(0).default(840),
-    KEEP_ALIVE_DB: z
-      .enum(["true", "false", ""])
-      .default("true")
-      .transform((value) => value !== "false"),
   })
   .superRefine((env, context) => {
     if (env.MAIL_RELAY_URL && (env.MAIL_RELAY_SECRET?.length ?? 0) < 32) {
