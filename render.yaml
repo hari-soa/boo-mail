@@ -31,5 +31,4 @@ services:
       - { key: VAPID_PUBLIC_KEY, sync: false }
       - { key: VAPID_PRIVATE_KEY, sync: false }
       - { key: PUSH_PREVIEW, value: "false" }
-      - { key: KEEP_ALIVE_SECONDS, value: "14" }
-      - { key: KEEP_ALIVE_DB, value: "true" }
+      - { key: KEEP_ALIVE_SECONDS, value: "840" }

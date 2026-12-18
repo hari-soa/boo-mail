@@ -18,7 +18,7 @@ if (sync.configured) {
   setInterval(poll, 60_000);
 }
 
-startKeepAlive(config, db);
+startKeepAlive(config);
 
 app.listen(config.PORT, config.HOST, () => {
   console.log(`BooMail API listening on ${config.HOST}:${config.PORT}`);

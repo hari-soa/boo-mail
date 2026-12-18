@@ -15,7 +15,7 @@ import { createSync } from "./mail/sync.js";
 import { createNotifier, type Delivery } from "./push/notifier.js";
 import { authRoutes } from "./routes/auth.js";
 import { labelRoutes } from "./routes/labels.js";
-import { messageRoutes } from "./routes/messages.js";
+import { messageRoutes, trashRoutes } from "./routes/messages.js";
 import { pushRoutes } from "./routes/push.js";
 import { syncRoutes } from "./routes/sync.js";
 import { createCipher } from "./security/crypto.js";
@@ -101,6 +101,7 @@ export const createApp = (config: Config, db: Db, services: Services = createSer
   });
   app.use("/api/auth", authRoutes(db, config));
   app.use("/api/messages", messageRoutes(store, config.LOGIN_EMAIL, services.sender));
+  app.use("/api/trash", trashRoutes(store));
   app.use("/api/labels", labelRoutes(db));
   app.use("/api/sync", syncRoutes(sync));
   app.use("/api/push", pushRoutes(notifier));

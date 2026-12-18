@@ -70,6 +70,30 @@ describe("mailbox", () => {
     await agent.delete(`/api/labels/${label.body.id}`).set(headers).expect(204);
   });
 
+  it("restores deleted messages to the folder they came from and empties the trash", async () => {
+    const { agent, headers } = await login(await appWith(db));
+    const first = await agent.post("/api/messages").set(headers).send(note).expect(201);
+    const second = await agent.post("/api/messages").set(headers).send({ ...note, subject: "Other" }).expect(201);
+    const archived = await agent.patch(`/api/messages/${first.body.id}`).set(headers).send({ folder: "archive" }).expect(200);
+    await agent.delete(`/api/messages/${archived.body.id}`).set(headers).expect(204);
+    await agent.delete(`/api/messages/${second.body.id}`).set(headers).expect(204);
+    expect((await agent.get("/api/messages?folder=trash")).body.total).toBe(2);
+    const restored = await agent.post(`/api/messages/${first.body.id}/restore`).set(headers).expect(200);
+    expect(restored.body.folder).toBe("archive");
+    await agent.post(`/api/messages/${first.body.id}/restore`).set(headers).expect(400);
+    await agent.post("/api/messages/00000000-0000-4000-8000-000000000000/restore").set(headers).expect(404);
+    expect((await agent.delete("/api/trash").set(headers).expect(200)).body).toEqual({ deleted: 1 });
+    expect((await agent.get("/api/messages?folder=trash")).body.total).toBe(0);
+    expect((await agent.get("/api/messages?folder=archive")).body.total).toBe(1);
+  });
+
+  it("restores a deleted draft as a draft", async () => {
+    const { agent, headers } = await login(await appWith(db));
+    const draft = await agent.post("/api/messages").set(headers).send({ ...note, draft: true }).expect(201);
+    await agent.delete(`/api/messages/${draft.body.id}`).set(headers).expect(204);
+    expect((await agent.post(`/api/messages/${draft.body.id}/restore`).set(headers).expect(200)).body.folder).toBe("drafts");
+  });
+
   it("imports incoming mail as plain text without duplicates", async () => {
     const raw = [
       "Message-ID: <1@example.com>",

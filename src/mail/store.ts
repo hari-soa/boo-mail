@@ -194,7 +194,23 @@ export const createMessageStore = (db: Db, cipher: Cipher) => {
     await db.query("DELETE FROM messages WHERE id = $1", [id]);
   };
 
-  return { find, insert, replaceDraft, transition, list, counts, update, remove };
+  const restore = async (id: string): Promise<boolean> => {
+    const result = await db.query(
+      `UPDATE messages SET
+         folder = CASE WHEN previous_folder IS NULL OR previous_folder = 'trash' THEN 'inbox' ELSE previous_folder END,
+         previous_folder = NULL
+       WHERE id = $1 AND folder = 'trash'`,
+      [id],
+    );
+    return result.rowCount === 1;
+  };
+
+  const emptyTrash = async (): Promise<number> => {
+    const result = await db.query("DELETE FROM messages WHERE folder = 'trash'");
+    return result.rowCount ?? 0;
+  };
+
+  return { find, insert, replaceDraft, transition, list, counts, update, remove, restore, emptyTrash };
 };
 
 export type MessageStore = ReturnType<typeof createMessageStore>;
